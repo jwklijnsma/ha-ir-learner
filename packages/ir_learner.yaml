@@ -1,0 +1,270 @@
+# ---------------------------------------------------------------------------
+# ha-ir-learner - https://github.com/jwklijnsma/ha-ir-learner
+#
+# Learn IR codes from any remote with a Tuya-style Zigbee IR blaster
+# (ZS06 / UFO-R11 / TS1201 / HOBEIAN ...) through Zigbee2MQTT. Every key you
+# press on the physical remote becomes a Home Assistant button entity, created
+# with MQTT discovery and grouped under a device "IR <remote name>".
+#
+# Install: put this file in <config>/packages/ and make sure configuration.yaml has
+#   homeassistant:
+#     packages: !include_dir_named packages
+# then restart Home Assistant. Full docs: https://jwklijnsma.github.io/ha-ir-learner/
+# ---------------------------------------------------------------------------
+
+input_text:
+  ir_learn_blaster:
+    name: IR blaster (Zigbee2MQTT friendly name)
+    icon: mdi:remote
+    max: 255
+  ir_learn_remote:
+    name: Remote name (e.g. tv, led strip)
+    icon: mdi:television
+    max: 100
+  ir_learn_key:
+    name: Next key name (empty = auto key_N)
+    icon: mdi:gesture-tap-button
+    max: 100
+  # Optional: some blasters (e.g. HOBEIAN) expose "learn" as a button entity in
+  # Home Assistant instead of an ON/OFF switch. Put that entity here
+  # (e.g. button.office_ir_learn_ir_code) and it is pressed whenever the
+  # learner arms the blaster.
+  ir_learn_native_button:
+    name: Blaster learn button entity (optional)
+    icon: mdi:button-pointer
+    max: 255
+  # Optional: comma-separated key names in the order you will press them,
+  # e.g. "power,vol_up,vol_down". The next missing name is filled in for you.
+  ir_learn_sequence:
+    name: Key order (optional, comma-separated)
+    icon: mdi:format-list-numbered
+    max: 255
+
+input_boolean:
+  ir_learn_mode:
+    name: IR learn mode
+    icon: mdi:record-rec
+  ir_learn_waiting:
+    name: IR learner waiting for code
+    icon: mdi:timer-sand
+
+counter:
+  ir_learn_seq:
+    name: IR learned key counter
+    step: 1
+
+script:
+  ir_learn_arm:
+    alias: IR learner - arm blaster
+    mode: restart
+    sequence:
+      - condition: template
+        value_template: "{{ states('input_text.ir_learn_blaster') not in ['', 'unknown', 'unavailable'] }}"
+      - action: mqtt.publish
+        data:
+          topic: "zigbee2mqtt/{{ states('input_text.ir_learn_blaster') }}/set"
+          payload: '{"learn_ir_code": "ON"}'
+      - if:
+          - condition: template
+            value_template: >-
+              {% set b = states('input_text.ir_learn_native_button') %}
+              {{ b.startswith('button.') and b in (states.button | map(attribute='entity_id') | list)
+                 and states(b) != 'unavailable' }}
+        then:
+          - action: button.press
+            target:
+              entity_id: "{{ states('input_text.ir_learn_native_button') }}"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.ir_learn_waiting
+
+  ir_learn_forget:
+    alias: IR learner - forget a learned key
+    mode: queued
+    fields:
+      remote:
+        description: Remote name as used when learning (e.g. tv)
+        required: true
+        selector:
+          text:
+      key:
+        description: Key name (e.g. power or key_3)
+        required: true
+        selector:
+          text:
+    sequence:
+      - action: mqtt.publish
+        data:
+          topic: "homeassistant/button/ir_{{ remote | slugify }}_{{ key | slugify }}/config"
+          payload: ""
+          retain: true
+
+automation:
+  - id: ir_learner_mode_on
+    alias: IR learner - learn mode on
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.ir_learn_mode
+        to: "on"
+    actions:
+      - action: script.ir_learn_arm
+      - action: persistent_notification.create
+        data:
+          notification_id: ir_learner
+          title: IR learn mode ON
+          message: >-
+            Point your remote at {{ states('input_text.ir_learn_blaster') }} and press keys one at a time.
+            Each key becomes a button under "IR {{ states('input_text.ir_learn_remote') or 'remote' }}".
+
+  - id: ir_learner_mode_off
+    alias: IR learner - learn mode off / timeout
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.ir_learn_mode
+        to: "off"
+      - trigger: state
+        entity_id: input_boolean.ir_learn_mode
+        to: "on"
+        for: "00:10:00"
+    actions:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: [input_boolean.ir_learn_mode, input_boolean.ir_learn_waiting]
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: ir_learner
+
+  # The blaster's learn window is short; keep re-arming while nothing arrived.
+  - id: ir_learner_rearm
+    alias: IR learner - keep blaster armed
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        seconds: "/25"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.ir_learn_mode
+        state: "on"
+      - condition: state
+        entity_id: input_boolean.ir_learn_waiting
+        state: "on"
+    actions:
+      - action: script.ir_learn_arm
+
+  # Raw MQTT on purpose: the HA sensor for learned_ir_code is capped at 255
+  # characters, and most IR codes are longer than that.
+  - id: ir_learner_capture
+    alias: IR learner - capture code and create button
+    mode: queued
+    triggers:
+      - trigger: mqtt
+        topic: "zigbee2mqtt/+"
+        value_template: >-
+          {{ 'yes' if value_json is defined and value_json is mapping
+             and value_json.learned_ir_code is defined
+             and value_json.learned_ir_code not in [none, ''] else 'no' }}
+        payload: "yes"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.ir_learn_mode
+        state: "on"
+      - condition: state
+        entity_id: input_boolean.ir_learn_waiting
+        state: "on"
+      - condition: template
+        value_template: "{{ trigger.topic == 'zigbee2mqtt/' ~ states('input_text.ir_learn_blaster') }}"
+    actions:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.ir_learn_waiting
+      - action: counter.increment
+        target:
+          entity_id: counter.ir_learn_seq
+      - variables:
+          blaster: "{{ states('input_text.ir_learn_blaster') }}"
+          code: "{{ trigger.payload_json.learned_ir_code }}"
+          remote_label: "{{ states('input_text.ir_learn_remote') if states('input_text.ir_learn_remote') not in ['', 'unknown'] else 'remote' }}"
+          remote: "{{ remote_label | slugify }}"
+          key_label: >-
+            {{ states('input_text.ir_learn_key')
+               if states('input_text.ir_learn_key') not in ['', 'unknown']
+               else 'key_' ~ states('counter.ir_learn_seq') }}
+          key: "{{ key_label | slugify }}"
+          uid: "ir_{{ remote }}_{{ key }}"
+      - action: mqtt.publish
+        data:
+          topic: "homeassistant/button/{{ uid }}/config"
+          retain: true
+          payload: >-
+            {{ {
+                 "name": key_label,
+                 "unique_id": uid,
+                 "icon": "mdi:remote",
+                 "command_topic": "zigbee2mqtt/" ~ blaster ~ "/set",
+                 "payload_press": ({"ir_code_to_send": code} | to_json),
+                 "device": {
+                   "identifiers": ["ir_remote_" ~ remote],
+                   "name": "IR " ~ remote_label,
+                   "manufacturer": "ha-ir-learner",
+                   "model": "Learned via " ~ blaster
+                 }
+               } | to_json }}
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.ir_learn_key
+        data:
+          value: ""
+      - action: persistent_notification.create
+        data:
+          notification_id: ir_learner
+          title: "IR learned: {{ remote_label }} / {{ key_label }}"
+          message: >-
+            Button created ({{ code | length }} chars). Press the next key,
+            or turn IR learn mode off when you're done.
+      # Give the blaster a moment, then arm it for the next key.
+      - delay: "00:00:02"
+      - condition: state
+        entity_id: input_boolean.ir_learn_mode
+        state: "on"
+      - action: script.ir_learn_arm
+
+  # Optional key order: fills "Next key name" with the first name from
+  # "Key order" that has no button yet.
+  - id: ir_learner_next_key
+    alias: IR learner - next key name from key order
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.ir_learn_mode
+        to: "on"
+      - trigger: state
+        entity_id: input_text.ir_learn_key
+        to: ""
+    conditions:
+      - condition: state
+        entity_id: input_boolean.ir_learn_mode
+        state: "on"
+      - condition: template
+        value_template: "{{ states('input_text.ir_learn_sequence') not in ['', 'unknown', 'unavailable'] }}"
+    actions:
+      # wait for the button that was just created to be registered
+      - delay: "00:00:02"
+      - condition: template
+        value_template: "{{ states('input_text.ir_learn_key') in ['', 'unknown'] }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.ir_learn_key
+        data:
+          value: >-
+            {% set r = states('input_text.ir_learn_remote') %}
+            {% set remote = (r if r not in ['', 'unknown'] else 'remote') | slugify %}
+            {% set ids = states.button | map(attribute='entity_id') | list %}
+            {% set ns = namespace(n='') %}
+            {% for k in states('input_text.ir_learn_sequence').split(',') | map('trim') | reject('eq', '') %}
+              {% if ns.n == '' and ('button.ir_' ~ remote ~ '_' ~ (k | slugify)) not in ids %}
+                {% set ns.n = k | slugify %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.n }}

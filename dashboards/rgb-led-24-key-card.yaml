@@ -1,0 +1,508 @@
+# Remote card for the common 24-key RGB LED strip remote (brighter, dimmer, off, on,
+# R G B W, 12 colours, flash, strobe, fade, smooth) - same layout as the remote.
+# Learn the keys with remote name "led strip" and this Key order:
+#   brighter,dimmer,off,on,red,green,blue,white,red_orange,light_green,light_blue,flash,orange,cyan,purple,strobe,amber,teal,magenta,fade,yellow,dark_cyan,pink,smooth
+# Each tile appears once its key is learned.
+# Dashboard: Edit dashboard > Add card > Manual, paste this.
+type: vertical-stack
+cards:
+- type: markdown
+  content: '## 💡 LED strip'
+- type: grid
+  columns: 4
+  square: false
+  cards:
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_brighter
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_brighter
+      name: Brighter
+      icon: mdi:brightness-7
+      color: amber
+      vertical: true
+      hide_state: true
+      tap_action: &id001
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_brighter
+      icon_tap_action: *id001
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_dimmer
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_dimmer
+      name: Dimmer
+      icon: mdi:brightness-5
+      color: grey
+      vertical: true
+      hide_state: true
+      tap_action: &id002
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_dimmer
+      icon_tap_action: *id002
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_off
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_off
+      name: 'Off'
+      icon: mdi:power-off
+      color: dark-grey
+      vertical: true
+      hide_state: true
+      tap_action: &id003
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_off
+      icon_tap_action: *id003
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_on
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_on
+      name: 'On'
+      icon: mdi:power
+      color: red
+      vertical: true
+      hide_state: true
+      tap_action: &id004
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_on
+      icon_tap_action: *id004
+- type: grid
+  columns: 4
+  square: false
+  cards:
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_red
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_red
+      name: R
+      icon: mdi:circle
+      color: red
+      vertical: true
+      hide_state: true
+      tap_action: &id005
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_red
+      icon_tap_action: *id005
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_green
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_green
+      name: G
+      icon: mdi:circle
+      color: green
+      vertical: true
+      hide_state: true
+      tap_action: &id006
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_green
+      icon_tap_action: *id006
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_blue
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_blue
+      name: B
+      icon: mdi:circle
+      color: blue
+      vertical: true
+      hide_state: true
+      tap_action: &id007
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_blue
+      icon_tap_action: *id007
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_white
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_white
+      name: W
+      icon: mdi:circle
+      color: white
+      vertical: true
+      hide_state: true
+      tap_action: &id008
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_white
+      icon_tap_action: *id008
+- type: grid
+  columns: 4
+  square: false
+  cards:
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_red_orange
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_red_orange
+      name: Red-orange
+      icon: mdi:circle
+      color: deep-orange
+      vertical: true
+      hide_state: true
+      tap_action: &id009
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_red_orange
+      icon_tap_action: *id009
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_light_green
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_light_green
+      name: Light green
+      icon: mdi:circle
+      color: light-green
+      vertical: true
+      hide_state: true
+      tap_action: &id010
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_light_green
+      icon_tap_action: *id010
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_light_blue
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_light_blue
+      name: Light blue
+      icon: mdi:circle
+      color: light-blue
+      vertical: true
+      hide_state: true
+      tap_action: &id011
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_light_blue
+      icon_tap_action: *id011
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_flash
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_flash
+      name: Flash
+      icon: mdi:flash
+      color: grey
+      vertical: true
+      hide_state: true
+      tap_action: &id012
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_flash
+      icon_tap_action: *id012
+- type: grid
+  columns: 4
+  square: false
+  cards:
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_orange
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_orange
+      name: Orange
+      icon: mdi:circle
+      color: orange
+      vertical: true
+      hide_state: true
+      tap_action: &id013
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_orange
+      icon_tap_action: *id013
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_cyan
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_cyan
+      name: Cyan
+      icon: mdi:circle
+      color: cyan
+      vertical: true
+      hide_state: true
+      tap_action: &id014
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_cyan
+      icon_tap_action: *id014
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_purple
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_purple
+      name: Purple
+      icon: mdi:circle
+      color: deep-purple
+      vertical: true
+      hide_state: true
+      tap_action: &id015
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_purple
+      icon_tap_action: *id015
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_strobe
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_strobe
+      name: Strobe
+      icon: mdi:alarm-light
+      color: grey
+      vertical: true
+      hide_state: true
+      tap_action: &id016
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_strobe
+      icon_tap_action: *id016
+- type: grid
+  columns: 4
+  square: false
+  cards:
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_amber
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_amber
+      name: Amber
+      icon: mdi:circle
+      color: amber
+      vertical: true
+      hide_state: true
+      tap_action: &id017
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_amber
+      icon_tap_action: *id017
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_teal
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_teal
+      name: Teal
+      icon: mdi:circle
+      color: teal
+      vertical: true
+      hide_state: true
+      tap_action: &id018
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_teal
+      icon_tap_action: *id018
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_magenta
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_magenta
+      name: Magenta
+      icon: mdi:circle
+      color: purple
+      vertical: true
+      hide_state: true
+      tap_action: &id019
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_magenta
+      icon_tap_action: *id019
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_fade
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_fade
+      name: Fade
+      icon: mdi:gradient-vertical
+      color: grey
+      vertical: true
+      hide_state: true
+      tap_action: &id020
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_fade
+      icon_tap_action: *id020
+- type: grid
+  columns: 4
+  square: false
+  cards:
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_yellow
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_yellow
+      name: Yellow
+      icon: mdi:circle
+      color: yellow
+      vertical: true
+      hide_state: true
+      tap_action: &id021
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_yellow
+      icon_tap_action: *id021
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_dark_cyan
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_dark_cyan
+      name: Dark cyan
+      icon: mdi:circle
+      color: teal
+      vertical: true
+      hide_state: true
+      tap_action: &id022
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_dark_cyan
+      icon_tap_action: *id022
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_pink
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_pink
+      name: Pink
+      icon: mdi:circle
+      color: pink
+      vertical: true
+      hide_state: true
+      tap_action: &id023
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_pink
+      icon_tap_action: *id023
+  - type: conditional
+    conditions:
+    - condition: state
+      entity: button.ir_led_strip_smooth
+      state_not: unavailable
+    card:
+      type: tile
+      entity: button.ir_led_strip_smooth
+      name: Smooth
+      icon: mdi:wave
+      color: grey
+      vertical: true
+      hide_state: true
+      tap_action: &id024
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.ir_led_strip_smooth
+      icon_tap_action: *id024
+- type: conditional
+  conditions:
+  - condition: state
+    entity: input_text.ir_learn_key
+    state_not: ''
+  card:
+    type: vertical-stack
+    cards:
+    - type: markdown
+      content: '{% set n = states.button | selectattr(''entity_id'',''search'',''^button\\.ir_led_strip_'') | list | count %}{{ n }}/24 keys learned{% if is_state(''input_boolean.ir_learn_mode'',''on'')
+        %} — now press <b>{{ states(''input_text.ir_learn_key'') | replace(''_'','' '') | upper }}</b> on the remote{% else %} — turn on <b>IR learn mode</b> below to learn the rest{% endif %}'
+    - type: entities
+      show_header_toggle: false
+      entities:
+      - entity: input_boolean.ir_learn_mode
+        name: IR learn mode
+      - entity: input_text.ir_learn_key
+        name: Next key

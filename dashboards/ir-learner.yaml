@@ -1,0 +1,46 @@
+# IR Learner dashboard.
+# Settings > Dashboards > Add dashboard > "New dashboard from scratch",
+# open it, ⋮ > Edit dashboard > ⋮ > Raw configuration editor, paste this.
+title: IR Learner
+views:
+  - title: IR Learner
+    path: learn
+    icon: mdi:remote
+    cards:
+      - type: markdown
+        title: Now press
+        content: >-
+          {% if is_state('input_boolean.ir_learn_mode','on') %}{% set k = states('input_text.ir_learn_key') %}{% if k %}<h1>➡️ {{ k | replace('_',' ') | upper }}</h1>{% else %}<h2>Any key (it gets an automatic name)</h2>{% endif %}Press it once on your remote, close to the blaster.{% else %}Turn on <b>IR learn mode</b> to start.{% endif %}
+      - type: markdown
+        title: How to learn
+        content: |-
+          1. Fill in **Remote name** (e.g. `tv`).
+          2. Optional: type a **Next key name** (e.g. `power`), or fill **Key order** once.
+          3. Turn **IR learn mode** on - the blaster LED lights up.
+          4. Hold your remote 5–10 cm from the blaster and press the key **once**.
+          5. Repeat for every key. Turn learn mode off when done.
+
+          Learned keys show up below and under **Settings → Devices → IR &lt;remote name&gt;**.
+      - type: entities
+        title: Setup
+        show_header_toggle: false
+        state_color: true
+        entities:
+          - input_text.ir_learn_blaster
+          - input_text.ir_learn_native_button
+          - input_text.ir_learn_remote
+          - input_text.ir_learn_sequence
+          - input_text.ir_learn_key
+          - entity: input_boolean.ir_learn_mode
+            name: IR learn mode
+          - entity: input_boolean.ir_learn_waiting
+            name: Waiting for a key press
+          - entity: counter.ir_learn_seq
+            name: Keys learned (this session)
+      - type: markdown
+        title: Learned keys
+        content: |-
+          {% set b = states.button | selectattr('entity_id','search','^button\\.ir_') | list %}
+          {% if b %}{% for s in b %}
+          - **{{ s.name }}** – `{{ s.entity_id }}`
+          {%- endfor %}{% else %}_Nothing learned yet._{% endif %}

@@ -1,0 +1,4 @@
+# Minimal Home Assistant config used by CI to validate the package.
+homeassistant:
+  name: ha-ir-learner CI
+  packages: !include_dir_named packages

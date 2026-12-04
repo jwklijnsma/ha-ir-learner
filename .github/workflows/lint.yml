@@ -1,0 +1,79 @@
+name: Lint
+
+# Runs with no secrets, so it is safe for every push and pull request.
+# Runner: GitHub-hosted, or your own when the repo variable RUNNER_LABELS is set
+# (a JSON list such as ["self-hosted","projects"]).
+on:
+  push:
+  pull_request:
+  # Called by release.yml, so a release is only tagged on a commit that passes.
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to check
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || vars.RUNNER_LABELS == '') && 'ubuntu-latest' || fromJSON(vars.RUNNER_LABELS) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Python venv with the tools
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          . "$RUNNER_TEMP/venv/bin/activate"
+          pip install -q pytest pyyaml ruff yamllint
+      - name: Package and dashboard tests
+        run: |
+          . "$RUNNER_TEMP/venv/bin/activate"
+          pytest -q tests/
+      - name: ruff
+        run: |
+          . "$RUNNER_TEMP/venv/bin/activate"
+          ruff check tests/
+      - name: yamllint
+        run: |
+          . "$RUNNER_TEMP/venv/bin/activate"
+          yamllint -d "{extends: relaxed, rules: {line-length: disable}}" packages/ dashboards/ tests/ .github/
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
+
+  # Home Assistant's own config check on the package, in the official image.
+  # Always on a GitHub-hosted runner, because it needs Docker.
+  home-assistant:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ghcr.io/home-assistant/home-assistant:stable", "ghcr.io/home-assistant/home-assistant:beta"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - name: check_config (${{ matrix.image }})
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          cfg="$RUNNER_TEMP/ha-config"
+          mkdir -p "$cfg/packages"
+          cp tests/config/configuration.yaml "$cfg/"
+          cp packages/ir_learner.yaml "$cfg/packages/"
+          docker run --rm -v "$cfg:/config" "$IMAGE" \
+            python -m homeassistant --script check_config -c /config --info automation 2>&1 | tee check.log
+          # check_config exits 0 even when a script or automation is disabled
+          if grep -qiE 'could not be validated|invalid config|failed config|error' check.log; then
+            echo "::error::Home Assistant rejected the package (see the log above)"; exit 1
+          fi
+          n=$(grep -c 'alias: IR learner' check.log || true)
+          [ "$n" -ge 5 ] || { echo "::error::expected 5 IR learner automations, found $n"; exit 1; }
+          echo "Home Assistant $IMAGE: $n automations OK" >> "$GITHUB_STEP_SUMMARY"

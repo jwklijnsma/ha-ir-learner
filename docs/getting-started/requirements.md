@@ -2,7 +2,7 @@
 
 | What | Notes |
 |---|---|
-| **Home Assistant** | 2024.10 or newer (the package uses the `triggers:` / `actions:` syntax). Any install type. |
+| **Home Assistant** | 2025.10 or newer (the buttons use MQTT discovery's `default_entity_id`). Any install type. |
 | **MQTT integration** | Connected to the same broker as Zigbee2MQTT, with discovery on (the default prefix `homeassistant`). |
 | **Zigbee2MQTT** | With the default base topic `zigbee2mqtt`. ZHA is **not** supported. |
 | **A Zigbee IR blaster** | One that exposes `learn_ir_code`, `learned_ir_code` and `ir_code_to_send` in Zigbee2MQTT - see [Supported blasters](../usage/blasters.md). |

@@ -77,7 +77,7 @@ Details, supported blasters and troubleshooting: **[the docs](https://jwklijnsma
 
 ## Requirements
 
-Home Assistant 2024.10+, the MQTT integration (discovery on), Zigbee2MQTT, and an IR
+Home Assistant 2025.10+, the MQTT integration (discovery on), Zigbee2MQTT, and an IR
 blaster that exposes `learn_ir_code`, `learned_ir_code` and `ir_code_to_send`.
 ZHA is not supported.
 

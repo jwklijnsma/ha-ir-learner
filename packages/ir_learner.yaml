@@ -48,6 +48,22 @@ input_boolean:
     name: IR learner waiting for code
     icon: mdi:timer-sand
 
+# The last learned code the blaster reported. Zigbee2MQTT sends the blaster's
+# whole state again on every change - including arming it - so the same old
+# code keeps coming back; only a code that differs from this one is a new key.
+template:
+  - triggers:
+      - trigger: event
+        event_type: ir_learner_code_seen
+    sensor:
+      - name: IR learner last code
+        unique_id: ir_learner_last_code
+        icon: mdi:barcode
+        state: "{{ trigger.event.data.code | length }}"
+        attributes:
+          code: "{{ trigger.event.data.code }}"
+          blaster: "{{ trigger.event.data.blaster }}"
+
 counter:
   ir_learn_seq:
     name: IR learned key counter
@@ -142,7 +158,7 @@ automation:
     mode: single
     triggers:
       - trigger: time_pattern
-        seconds: "/25"
+        seconds: "/15"
     conditions:
       - condition: state
         entity_id: input_boolean.ir_learn_mode
@@ -167,15 +183,29 @@ automation:
              and value_json.learned_ir_code not in [none, ''] else 'no' }}
         payload: "yes"
     conditions:
+      - condition: template
+        value_template: "{{ trigger.topic == 'zigbee2mqtt/' ~ states('input_text.ir_learn_blaster') }}"
+    actions:
+      - variables:
+          fresh: >-
+            {{ trigger.payload_json.learned_ir_code != state_attr('sensor.ir_learner_last_code', 'code') }}
+      - if:
+          - condition: template
+            value_template: "{{ fresh }}"
+        then:
+          - event: ir_learner_code_seen
+            event_data:
+              code: "{{ trigger.payload_json.learned_ir_code }}"
+              blaster: "{{ states('input_text.ir_learn_blaster') }}"
+      # only a new code, while learning, becomes a button
+      - condition: template
+        value_template: "{{ fresh }}"
       - condition: state
         entity_id: input_boolean.ir_learn_mode
         state: "on"
       - condition: state
         entity_id: input_boolean.ir_learn_waiting
         state: "on"
-      - condition: template
-        value_template: "{{ trigger.topic == 'zigbee2mqtt/' ~ states('input_text.ir_learn_blaster') }}"
-    actions:
       - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.ir_learn_waiting
@@ -201,6 +231,7 @@ automation:
             {{ {
                  "name": key_label,
                  "unique_id": uid,
+                 "default_entity_id": "button." ~ uid,
                  "icon": "mdi:remote",
                  "command_topic": "zigbee2mqtt/" ~ blaster ~ "/set",
                  "payload_press": ({"ir_code_to_send": code} | to_json),
@@ -224,7 +255,7 @@ automation:
             Button created ({{ code | length }} chars). Press the next key,
             or turn IR learn mode off when you're done.
       # Give the blaster a moment, then arm it for the next key.
-      - delay: "00:00:02"
+      - delay: "00:00:01"
       - condition: state
         entity_id: input_boolean.ir_learn_mode
         state: "on"
@@ -250,7 +281,7 @@ automation:
         value_template: "{{ states('input_text.ir_learn_sequence') not in ['', 'unknown', 'unavailable'] }}"
     actions:
       # wait for the button that was just created to be registered
-      - delay: "00:00:02"
+      - delay: "00:00:01"
       - condition: template
         value_template: "{{ states('input_text.ir_learn_key') in ['', 'unknown'] }}"
       - action: input_text.set_value

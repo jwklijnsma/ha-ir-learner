@@ -186,12 +186,17 @@ automation:
       - condition: template
         value_template: "{{ trigger.topic == 'zigbee2mqtt/' ~ states('input_text.ir_learn_blaster') }}"
     actions:
+      # The first code seen from a blaster (after install or after switching
+      # blasters) is only remembered: it is the blaster's old code.
       - variables:
-          fresh: >-
+          known_blaster: >-
+            {{ state_attr('sensor.ir_learner_last_code', 'blaster') == states('input_text.ir_learn_blaster') }}
+          changed: >-
             {{ trigger.payload_json.learned_ir_code != state_attr('sensor.ir_learner_last_code', 'code') }}
+          fresh: "{{ known_blaster and changed }}"
       - if:
           - condition: template
-            value_template: "{{ fresh }}"
+            value_template: "{{ changed or not known_blaster }}"
         then:
           - event: ir_learner_code_seen
             event_data:

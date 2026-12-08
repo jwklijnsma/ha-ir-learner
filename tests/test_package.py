@@ -21,7 +21,7 @@ def load():
 
 
 def test_top_level_domains():
-    assert set(load()) == {"input_text", "input_boolean", "counter", "script", "automation"}
+    assert set(load()) == {"input_text", "input_boolean", "counter", "script", "automation", "template"}
 
 
 def test_automation_ids_unique():
@@ -51,3 +51,15 @@ def test_capture_uses_raw_mqtt():
 def test_dashboards_are_valid_yaml():
     for f in (ROOT / "dashboards").glob("*.yaml"):
         assert yaml.load(f.read_text(), Loader=Loader), f
+
+
+def test_capture_ignores_repeated_codes():
+    capture = next(a for a in load()["automation"] if a["id"] == "ir_learner_capture")
+    text = yaml.safe_dump(capture)
+    assert "ir_learner_code_seen" in text and "fresh" in text
+    # learning state is checked inside the actions, after the code was remembered
+    assert all(c.get("condition") == "template" for c in capture["conditions"])
+
+
+def test_buttons_pin_their_entity_id():
+    assert '"default_entity_id": "button." ~ uid' in PKG.read_text()

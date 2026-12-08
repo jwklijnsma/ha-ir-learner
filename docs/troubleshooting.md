@@ -18,6 +18,11 @@
     - The key was probably held too long and a repeat code was learned. [Forget the key](usage/learning.md#forget-a-key) and learn it again with a short press.
     - Some devices need the blaster to point at them: IR needs line of sight.
 
+??? question "Several buttons send the same code"
+    Versions before 0.2.0 took the blaster's old code again each time it was armed.
+    Update, then remove the extra buttons with
+    [Forget a key](usage/learning.md#forget-a-key) and learn those keys again.
+
 ??? question "I got key_2, key_3 … instead of names"
     No **Next key name** was set. Rename the entities, or forget them and use a
     [key order](usage/learning.md#learn-a-whole-remote-with-a-key-order).
